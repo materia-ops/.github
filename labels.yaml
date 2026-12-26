@@ -38,8 +38,8 @@
   color: "ff9800"
 - name: type/major
   color: "f6412d"
-# Dependabot (the WoW addon repos use Dependabot, not Renovate) applies this
-# label to its PRs; keep it in the canonical set so the sync does not prune it.
+# Dependabot applies this label to its security-update PRs, which run alongside
+# Renovate; keep it in the canonical set so the sync does not prune it.
 - name: dependencies
   color: "027fa0"
 # General issue triage (the dev repos use these; kept org-wide so the sync

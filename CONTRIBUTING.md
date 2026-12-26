@@ -19,8 +19,7 @@ Thanks for taking the time. The short version:
 - **Maintainer merges.** Contributor PRs are merged by the maintainer;
   Renovate and release automation merge some of their own PRs once
   checks pass.
-- **Dependency bumps are handled by bots.** Renovate (or, on the
-  standalone WoW addon repos, Dependabot) keeps dependencies updated —
-  please don't open manual version-bump PRs.
+- **Dependency bumps are handled by a bot.** Renovate keeps dependencies
+  updated — please don't open manual version-bump PRs.
 
 Security issues: don't open an issue — see [SECURITY.md](SECURITY.md).

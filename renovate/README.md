@@ -2,8 +2,7 @@
 
 `default.json` is the shared preset every Renovate-managed repo extends
 **last**, so it overrides upstream presets. (Not every repo here runs
-Renovate: the standalone WoW addon repos use Dependabot, and a few repos have
-no dependency bot at all.)
+Renovate: a few have no dependency bot at all.)
 
 ```json5
 extends: [
