@@ -15,6 +15,10 @@ This repo is PUBLIC — nothing sensitive, ever.
 - `renovate/README.md` — why the preset is strict JSON named
   `default.json` (a `.json5` name is never resolved by Renovate) and
   where the policy rationale lives.
+- `.renovaterc.json5` — this repo's own Renovate config (it runs on
+  home-ops' Renovate workflow): the action pins and the 1Password CLI
+  version in the workflows here, as one grouped PR a week. Nothing
+  automerges, and a major waits for a tick on the Dependency Dashboard.
 - `labels.yaml` — org label set (see its header for the sync contract).
   Deleting an entry deletes that label wherever the sync applies it. The
   sync refuses to run, and touches no repo, when the file yields fewer
@@ -61,8 +65,8 @@ This repo is PUBLIC — nothing sensitive, ever.
   public mirror, always `<calling repo>-releases`. Versioning, build, TOC
   stamps and failure issues stay with the caller. Callers pin it by
   commit SHA, so a change here reaches players only through a PR in the
-  addon's repo; no bot bumps the action pins or the 1Password CLI version
-  inside it. The caller:
+  addon's repo. Renovate proposes bumps to the action pins and the
+  1Password CLI version inside it; none of them automerges. The caller:
   - uploads the zip as an artifact of the same run and passes the inputs
     documented in the file, with the signing key's `op://` reference as
     `signing-key-ref`: never write that reference in this public repo;
