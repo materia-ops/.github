@@ -67,10 +67,9 @@ RealmChat key (committed as `src/RealmChat/release-key.pub` in the public
 wow-realmchat repo)
 `80f63cf419809fe9acdefe4b4e3d1b1da20cdb400b2bc823c74a3bcd2b571fe1`.
 
-**Dependencies are updated by bots, deliberately.** Repositories that build or
-deploy something use Renovate; the standalone WoW addon repositories use
-Dependabot. Never both on the same repository. (Release mirrors carry no
-dependencies.)
+**Dependencies are updated by a bot, deliberately.** Repositories that build or
+deploy something, the WoW addons included, use Renovate. (Release mirrors carry
+no dependencies.)
 
 ## Provenance and reporting
 

@@ -1,0 +1,25 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // Runs on home-ops' self-hosted Renovate workflow (this repo must be listed
+  // in its RENOVATE_AUTODISCOVER_FILTER + app-token repositories).
+  extends: [
+    "config:recommended",
+    ":semanticCommits",
+    ":timezone(Australia/Melbourne)",
+    "github>materia-ops/.github//renovate/default",
+  ],
+  packageRules: [
+    {
+      description: "Workflow pins only, nothing here is released - one grouped PR a week, commit type ci",
+      matchManagers: ["github-actions", "custom.regex"],
+      semanticCommitType: "ci",
+      groupName: "workflow pins",
+      schedule: ["* 0-5 * * 1"],
+    },
+    {
+      description: "Label Sync runs from main every night and no PR check exercises it, and callers take a new pin of the reusable workflows on trust - a major waits for a tick on the dashboard",
+      matchUpdateTypes: ["major"],
+      dependencyDashboardApproval: true,
+    },
+  ],
+}
