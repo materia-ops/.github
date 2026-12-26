@@ -11,7 +11,9 @@ This repo is PUBLIC — nothing sensitive, ever.
   default branch of every Renovate-managed repo, so automerge must stay
   PR-based (`automergeType: "pr"` + `platformAutomerge`) — don't
   reintroduce branch automerge. The preset sets how automerge happens,
-  not whether: each repo's own rules decide that.
+  not whether: each repo's own rules decide that. The one exception is
+  a rule in the file: a caller's pin of the shared secret scan
+  automerges once the bump PR's checks are green.
 - `renovate/README.md` — why the preset is strict JSON named
   `default.json` (a `.json5` name is never resolved by Renovate) and
   where the policy rationale lives.

@@ -12,6 +12,16 @@
       "matchDatasources": ["github-tags"],
       "overrideDatasource": "git-tags",
       "overridePackageName": "https://github.com/aquasecurity/trivy-action"
+    },
+    {
+      "description": "A caller's pin of the shared secret scan follows this repo's main without a human: every commit on main here was merged by the maintainer, and the bump PR runs the scan at the new commit. Renovate merges that PR itself once every check is green; platformAutomerge is off for it because most callers' main requires no status checks, so GitHub auto-merge would merge before a check had run. No minimumReleaseAge: a branch digest has no release timestamp, and under the fleet run's strict internal checks an age rule then holds the update forever. Matched by the caller's file name, so a pin of any other workflow in this repo stays a human merge. A consumer's own rules apply after this one and can still override it.",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["materia-ops/.github"],
+      "matchUpdateTypes": ["digest"],
+      "matchFileNames": [".github/workflows/secret-scan.yaml"],
+      "automerge": true,
+      "ignoreTests": false,
+      "platformAutomerge": false
     }
   ],
   "customManagers": [
