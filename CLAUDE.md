@@ -13,7 +13,9 @@ This repo is PUBLIC — nothing sensitive, ever.
   reintroduce branch automerge. The preset sets how automerge happens,
   not whether: each repo's own rules decide that. The one exception is
   a rule in the file: a caller's pin of the shared secret scan
-  automerges once the bump PR's checks are green.
+  automerges once the bump PR's checks are green. It rests on every
+  commit on `main` here being one the maintainer merged, so nothing
+  automerges in this repo.
 - `renovate/README.md` — why the preset is strict JSON named
   `default.json` (a `.json5` name is never resolved by Renovate) and
   where the policy rationale lives.
