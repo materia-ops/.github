@@ -1,0 +1,234 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Addon Publish (reusable)
+
+# Signs a finished addon zip and publishes it to players: manifest.json,
+# SHA256SUMS, SHA256SUMS.sig, the release in the calling repo, then the same
+# release in its public mirror, <calling repo>-releases. An existing release
+# gets its files replaced. The caller builds the zip and owns the version.
+# Any failure before the last step publishes nothing.
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: "Name of this run's artifact that holds the zip and nothing else"
+        type: string
+        required: true
+      zip:
+        description: "File name of the zip: <Addon>-<anything>-<tag>.zip"
+        type: string
+        required: true
+      tag:
+        description: "Release tag, exactly vX.Y.Z"
+        type: string
+        required: true
+      title:
+        description: "Title for a release that does not exist yet"
+        type: string
+        required: true
+      notes:
+        description: "Notes for a release that does not exist yet"
+        type: string
+        required: true
+      public-key:
+        description: "Path in the calling repo of the public key that players' updaters trust"
+        type: string
+        required: true
+      signing-key-ref:
+        description: "1Password reference (op://...) of the signing key"
+        type: string
+        required: true
+      include-folders:
+        description: "List the zip's addon folders in the manifest, and require <folder>/<folder>.toc in each"
+        type: boolean
+        default: true
+      dry-run:
+        description: "Do everything except the last step: sign and verify, publish nothing"
+        type: boolean
+        default: false
+    # A caller passes both by name although it cannot read them: they live in
+    # its ci-main environment, and the job below fills them in from there.
+    secrets:
+      OP_ADDON_RELEASE_TOKEN:
+        description: "1Password token that can read the signing key"
+        required: true
+      OP_CI_SERVICE_ACCOUNT_TOKEN:
+        description: "1Password token that can read the GitHub App's credentials"
+        required: true
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash # adds pipefail
+
+jobs:
+  publish:
+    name: Addon Publish - Sign and Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ci-main
+    permissions:
+      contents: write # the release in the calling repo
+    env:
+      TAG: ${{ inputs.tag }}
+      ZIP: ${{ inputs.zip }}
+      PUBLIC_KEY: ${{ inputs.public-key }}
+      MIRROR_REPO: ${{ github.repository }}-releases
+    steps:
+      - name: Check the inputs
+        id: check
+        env:
+          SIGNING_KEY_REF: ${{ inputs.signing-key-ref }}
+          HAS_SIGNING_TOKEN: ${{ secrets.OP_ADDON_RELEASE_TOKEN != '' }}
+          HAS_APP_TOKEN: ${{ secrets.OP_CI_SERVICE_ACCOUNT_TOKEN != '' }}
+        run: |
+          fail() { echo "::error title=Addon publish::$1"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "the tag is not exactly vX.Y.Z"
+          name="${ZIP%"-$TAG.zip"}"
+          [[ "$name" != "$ZIP" && "$name" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] \
+            || fail "the zip is not named <Addon>-$TAG.zip"
+          [[ "$SIGNING_KEY_REF" == op://* ]] || fail "signing-key-ref is not an op:// reference"
+          [ "$HAS_SIGNING_TOKEN" = true ] || fail "OP_ADDON_RELEASE_TOKEN is empty: ci-main did not supply it"
+          [ "$HAS_APP_TOKEN" = true ] || fail "OP_CI_SERVICE_ACCOUNT_TOKEN is empty: ci-main did not supply it"
+
+      - name: Checkout the caller's public key
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: caller
+          sparse-checkout: ${{ inputs.public-key }}
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Download the zip
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+
+      # Installed updaters poll manifest.json and swap each of its folders into
+      # Interface\AddOns. Never rename it or the SHA256SUMS files.
+      - name: Write the manifest and checksums
+        id: manifest
+        env:
+          INCLUDE_FOLDERS: ${{ inputs.include-folders }}
+        run: |
+          fail() { echo "::error title=Addon publish::$1"; exit 1; }
+          cd dist
+          [ "$(ls -A)" = "$ZIP" ] || fail "the artifact does not hold exactly $ZIP"
+          unzip -tqq "$ZIP" || fail "$ZIP is not a readable zip"
+          manifest=$(jq -n --arg tag "$TAG" --arg zip "$ZIP" '{tag: $tag, zip: $zip}')
+          if [ "$INCLUDE_FOLDERS" = true ]; then
+            entries=$(unzip -Z1 "$ZIP")
+            folders=$(cut -d/ -f1 <<< "$entries" | sort -u)
+            while IFS= read -r folder; do
+              grep -Fxq -- "$folder/$folder.toc" <<< "$entries" \
+                || fail "zip top-level entry '$folder' is not an addon folder holding $folder.toc"
+            done <<< "$folders"
+            manifest=$(jq --arg folders "$folders" '. + {folders: ($folders | split("\n"))}' <<< "$manifest")
+          fi
+          printf '%s\n' "$manifest" > manifest.json
+          sha256sum "$ZIP" manifest.json > SHA256SUMS
+          cat manifest.json SHA256SUMS
+
+      - name: Load the signing key
+        id: signing-key
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        with:
+          version: 2.42.0
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_ADDON_RELEASE_TOKEN }}
+          SIGNING_KEY: ${{ inputs.signing-key-ref }}
+
+      - name: Sign the checksums
+        id: sign
+        env:
+          SIGNING_KEY: ${{ steps.signing-key.outputs.SIGNING_KEY }}
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/signing-key.pem"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/signing-key.pem"
+          cd dist
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/signing-key.pem" -out SHA256SUMS.sig SHA256SUMS
+
+      # Against the committed key, so a signing key that installed updaters
+      # would refuse stops here and not on players' machines.
+      - name: Verify the files as an updater would
+        id: verify
+        run: |
+          cd dist
+          sha256sum --check --strict SHA256SUMS
+          openssl dgst -sha256 -verify "../caller/$PUBLIC_KEY" -signature SHA256SUMS.sig SHA256SUMS
+
+      - name: Load the GitHub App's credentials
+        id: app
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        with:
+          version: 2.42.0
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_CI_SERVICE_ACCOUNT_TOKEN }}
+          GITHUB_BOT_APP_CLIENT_ID: op://ci/github-bot/GITHUB_BOT_APP_CLIENT_ID
+          GITHUB_BOT_APP_PRIVATE_KEY: op://ci/github-bot/GITHUB_BOT_APP_PRIVATE_KEY
+
+      # The run's own token cannot write another repo.
+      - name: Generate the mirror token
+        id: mirror-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ steps.app.outputs.GITHUB_BOT_APP_CLIENT_ID }}
+          private-key: ${{ steps.app.outputs.GITHUB_BOT_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}-releases
+          permission-contents: write
+
+      - name: Look up both releases
+        id: plan
+        env:
+          CALLER_TOKEN: ${{ github.token }}
+          MIRROR_TOKEN: ${{ steps.mirror-token.outputs.token }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          # The HTTP status, not gh's exit code: an outage must not read as
+          # "no release yet".
+          plan() {
+            local status
+            status=$(gh api -i --silent "repos/$2/releases/tags/$TAG" 2> /dev/null | awk 'NR == 1 {print $2}') || true
+            case "$status" in
+              200) echo "$1=upload" >> "$GITHUB_OUTPUT"; echo "- $2: replace the files of $TAG" >> "$GITHUB_STEP_SUMMARY" ;;
+              404) echo "$1=create" >> "$GITHUB_OUTPUT"; echo "- $2: create release $TAG" >> "$GITHUB_STEP_SUMMARY" ;;
+              *) echo "::error title=Addon publish::cannot look up $TAG in $2 (HTTP status: ${status:-none})"; exit 1 ;;
+            esac
+          }
+          if [ "$DRY_RUN" = true ]; then
+            echo "### Dry run: signed and verified, nothing published. A real run would:" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Signed and verified. The next step will:" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          GH_TOKEN="$CALLER_TOKEN" plan caller "$GITHUB_REPOSITORY"
+          GH_TOKEN="$MIRROR_TOKEN" plan mirror "$MIRROR_REPO"
+          { echo '```'; cat dist/manifest.json dist/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Must stay the last step and the only one that writes to a release:
+      # skipping it is all that a dry run does differently.
+      - name: Publish here, then to the public mirror
+        id: publish
+        if: ${{ !inputs.dry-run }}
+        env:
+          CALLER_TOKEN: ${{ github.token }}
+          CALLER_ACTION: ${{ steps.plan.outputs.caller }}
+          MIRROR_TOKEN: ${{ steps.mirror-token.outputs.token }}
+          MIRROR_ACTION: ${{ steps.plan.outputs.mirror }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          cd dist
+          publish() {
+            local files=("$ZIP" SHA256SUMS SHA256SUMS.sig manifest.json)
+            echo "$1: $TAG in $2"
+            case "$1" in
+              upload) gh release upload "$TAG" "${files[@]}" --repo "$2" --clobber ;;
+              create) gh release create "$TAG" "${files[@]}" --repo "$2" --title "$TITLE" --notes "$NOTES" ;;
+              *) exit 1 ;;
+            esac
+          }
+          GH_TOKEN="$CALLER_TOKEN" publish "$CALLER_ACTION" "$GITHUB_REPOSITORY"
+          GH_TOKEN="$MIRROR_TOKEN" publish "$MIRROR_ACTION" "$MIRROR_REPO"

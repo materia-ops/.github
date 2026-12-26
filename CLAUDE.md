@@ -54,6 +54,28 @@ This repo is PUBLIC — nothing sensitive, ever.
   finding, while every other line of it is scanned. A file with
   anything but such tables fails the run, as does a root
   `.gitleaksignore`; inline allow comments are ignored.
+- `.github/workflows/addon-publish.yaml` — reusable: signs a finished
+  addon zip and publishes it to players. It writes `manifest.json` and
+  `SHA256SUMS`, signs, verifies with the public key committed in the
+  calling repo, then publishes the release there and in that repo's
+  public mirror, always `<calling repo>-releases`. Versioning, build, TOC
+  stamps and failure issues stay with the caller. Callers pin it by
+  commit SHA, so a change here reaches players only through a PR in the
+  addon's repo; no bot bumps the action pins or the 1Password CLI version
+  inside it. The caller:
+  - uploads the zip as an artifact of the same run and passes the inputs
+    documented in the file, with the signing key's `op://` reference as
+    `signing-key-ref`: never write that reference in this public repo;
+  - grants `contents: write` and passes both secrets by name. They come
+    from the caller's own `ci-main` environment, so a run is possible
+    only from a branch that environment admits;
+  - can set `dry-run: true`, which does everything except the final
+    publish step.
+- `tests/addon-publish.sh` — runs the `run:` blocks of that workflow, as
+  written, on a fake zip with a throwaway key: a wrong key, a changed
+  file and a bad tag must each fail. `addon-publish-test.yaml` runs it on
+  every PR. A step that the test covers keeps its `id` and takes its
+  values through `env`, never through an expression inside `run`.
 - `profile/README.md` — the public org profile page.
 - `README.md` — the repo's own landing blurb.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
