@@ -50,7 +50,10 @@ This repo is PUBLIC — nothing sensitive, ever.
   `secret-scan-self.yaml` (this repo's own caller) and point its `uses:`
   at `materia-ops/.github/.github/workflows/secret-scan.yaml@<commit SHA> # main`
   (the bare branch name is what lets Renovate move the pin); the calling
-  job must grant `contents: read`. A repo records an exception in its
+  job must grant `contents: read`. The optional `runner` input names the
+  runner that scans: only a private repo may pass a self-hosted one,
+  because a public repo's pull requests run code from strangers. A repo
+  records an exception in its
   own `.github/secret-scan-exceptions.toml`: nothing but `[[allowlists]]`
   tables, each with exactly `description` (the reason), `targetRules`,
   `regexTarget = "match"` and `regexes` anchored from `^` to `$`. A
