@@ -27,9 +27,9 @@ stays hands-off). It only sets *how* an automerge happens; whether a given
 update automerges at all is decided by each repo's own `automerge` rules.
 The one exception is the pin of the shared secret scan in a caller's
 `.github/workflows/secret-scan.yaml`: the preset automerges it once the bump
-PR's checks are green, unless the caller's own rules override that (several
-set `automerge: false` and merge it by hand), for the reasons in that rule's
-description.
+PR's checks are green, for the reasons in that rule's description. A caller's
+own rules can override that: several set `automerge: false` and merge it by
+hand.
 
 Why it is strict JSON named `default.json`, not json5: renovate resolves an
 extensionless `github>owner/repo//path/default` preset by fetching

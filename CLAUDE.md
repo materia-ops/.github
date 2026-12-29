@@ -19,8 +19,7 @@ This repo is PUBLIC — nothing sensitive, ever.
   That rule rests on every commit on `main` here being one the
   maintainer merged, so nothing automerges in this repo. A caller whose
   Renovate config leaves out the `github-actions` manager gets no bump
-  at all, so check every caller's pin before calling a scan change
-  rolled out.
+  at all, so a scan change does not reach it by itself.
 - `renovate/README.md` — why the preset is strict JSON named
   `default.json` (a `.json5` name is never resolved by Renovate) and
   where the policy rationale lives.
@@ -46,9 +45,8 @@ This repo is PUBLIC — nothing sensitive, ever.
   guards the sync while an active repo calls it on a schedule. It
   changes nothing; re-enabling the sync stays a manual step. Nor does
   it catch a sync that ran and did nothing: a repo the sync could not
-  update, or an empty repo list, still ends in a green run, so read the
-  run's log (it states how many repos it found and groups its output by
-  repo) when labels look wrong.
+  update, or an empty repo list, still ends in a green run. The run's
+  log states how many repos it found and groups its output by repo.
 - `.github/workflows/secret-scan.yaml` — reusable, report-only secret
   scan: gitleaks over the calling repo's tree and every commit
   reachable from the scanned ref (`main` or the PR; a pushed branch
@@ -59,18 +57,17 @@ This repo is PUBLIC — nothing sensitive, ever.
   commit runs exactly that commit's rules, and the caller's own
   `.gitleaks.toml` is not read. To adopt it, copy
   `secret-scan-self.yaml` (this repo's own caller) into the new repo as
-  `.github/workflows/secret-scan.yaml`: the Renovate rules that move the
-  pin match that file name. Drop its header comment and the comment
-  above `uses:`, and replace the `uses:` line with
+  `.github/workflows/secret-scan.yaml`: the Renovate rules written for
+  this pin match that file name. Its header comment and the comment
+  above `uses:` are about this repo. Replace the `uses:` line with
   `uses: materia-ops/.github/.github/workflows/secret-scan.yaml@<commit SHA> # main`
   (the bare branch name is what lets Renovate move the pin, where that
   repo's config runs the `github-actions` manager); the calling job
-  must grant `contents: read`. A private repo also adds `with:` and,
-  under it, `runner: ${{ vars.PRIVATE_RUNNER || 'ubuntu-latest' }}`
-  (the runner is described in home-ops `docs/cicd.md`). The optional
-  `runner` input names the
+  must grant `contents: read`. The optional `runner` input names the
   runner that scans: only a private repo may pass a self-hosted one,
-  because a public repo's pull requests run code from strangers. A repo
+  because a public repo's pull requests run code from strangers. The
+  private repos pass `${{ vars.PRIVATE_RUNNER || 'ubuntu-latest' }}`
+  (home-ops `docs/cicd.md` describes that runner). A repo
   records an exception in its
   own `.github/secret-scan-exceptions.toml`: nothing but `[[allowlists]]`
   tables, each with exactly `description` (the reason), `targetRules`,
@@ -93,10 +90,9 @@ This repo is PUBLIC — nothing sensitive, ever.
   addon's repo. Renovate proposes bumps to the action pins and the
   1Password CLI version inside it; none of them automerges. A caller's
   bump of its own pin does not open by itself either: each addon repo
-  holds it until it is ticked on that repo's Dependency Dashboard, so
-  rolling a change out means, in each addon repo, ticking the box,
-  merging the PR and doing a dry run (that repo's
-  `docs/CI-CD-WORKFLOW.md`). The caller:
+  holds it until it is ticked on that repo's Dependency Dashboard, and
+  that repo's `docs/CI-CD-WORKFLOW.md` describes the dry run that goes
+  with it. The caller:
   - uploads the zip as an artifact of the same run and passes the inputs
     documented in the file, with the signing key's `op://` reference as
     `signing-key-ref`: never write that reference in this public repo;
