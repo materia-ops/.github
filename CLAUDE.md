@@ -7,15 +7,19 @@ This repo is PUBLIC — nothing sensitive, ever.
 - `renovate/default.json` — org-wide Renovate policy. Each repo's
   config extends it LAST
   (`github>materia-ops/.github//renovate/default`) so it overrides
-  upstream presets. The org ruleset forbids direct pushes to the
-  default branch of every Renovate-managed repo, so automerge must stay
-  PR-based (`automergeType: "pr"` + `platformAutomerge`) — don't
-  reintroduce branch automerge. The preset sets how automerge happens,
-  not whether: each repo's own rules decide that. The one exception is
-  a rule in the file: a caller's pin of the shared secret scan
-  automerges once the bump PR's checks are green. It rests on every
-  commit on `main` here being one the maintainer merged, so nothing
-  automerges in this repo.
+  upstream presets. A ruleset stops Renovate's bot from pushing directly
+  to the default branch of every Renovate-managed repo (the org
+  ruleset, or a repository ruleset on a few internal repos), so
+  automerge must stay PR-based (`automergeType: "pr"` +
+  `platformAutomerge`) — don't reintroduce branch automerge. The preset
+  sets how automerge happens, not whether: each repo's own rules decide
+  that. The one exception is a rule in the file: it automerges a
+  caller's pin of the shared secret scan once the bump PR's checks are
+  green, unless the caller's own rules turn that off, as several do.
+  That rule rests on every commit on `main` here being one the
+  maintainer merged, so nothing automerges in this repo. A caller whose
+  Renovate config leaves out the `github-actions` manager gets no bump
+  at all, so a scan change does not reach it by itself.
 - `renovate/README.md` — why the preset is strict JSON named
   `default.json` (a `.json5` name is never resolved by Renovate) and
   where the policy rationale lives.
@@ -39,20 +43,31 @@ This repo is PUBLIC — nothing sensitive, ever.
   or stale. It is a reusable workflow with no schedule of its own — a
   schedule here would lapse with the one it watches — so it only
   guards the sync while an active repo calls it on a schedule. It
-  changes nothing; re-enabling the sync stays a manual step.
+  changes nothing; re-enabling the sync stays a manual step. Nor does
+  it catch a sync that ran and did nothing: a repo the sync could not
+  update, or an empty repo list, still ends in a green run. The run's
+  log states how many repos it found and groups its output by repo.
 - `.github/workflows/secret-scan.yaml` — reusable, report-only secret
-  scan: gitleaks over the calling repo's tree and full history, with
-  gitleaks' default rules plus the fleet rules. A finding fails the run
+  scan: gitleaks over the calling repo's tree and every commit
+  reachable from the scanned ref (`main` or the PR; a pushed branch
+  with no PR is not scanned), with gitleaks' default rules plus the
+  fleet rules. A finding fails the run
   and names file, line and rule, never the value; nothing is changed.
   The rules are written in the workflow file, so a caller pinned to a
   commit runs exactly that commit's rules, and the caller's own
   `.gitleaks.toml` is not read. To adopt it, copy
-  `secret-scan-self.yaml` (this repo's own caller) and point its `uses:`
-  at `materia-ops/.github/.github/workflows/secret-scan.yaml@<commit SHA> # main`
-  (the bare branch name is what lets Renovate move the pin); the calling
-  job must grant `contents: read`. The optional `runner` input names the
+  `secret-scan-self.yaml` (this repo's own caller) into the new repo as
+  `.github/workflows/secret-scan.yaml`: the Renovate rules written for
+  this pin match that file name. Its header comment and the comment
+  above `uses:` are about this repo. Replace the `uses:` line with
+  `uses: materia-ops/.github/.github/workflows/secret-scan.yaml@<commit SHA> # main`
+  (the bare branch name is what lets Renovate move the pin, where that
+  repo's config runs the `github-actions` manager); the calling job
+  must grant `contents: read`. The optional `runner` input names the
   runner that scans: only a private repo may pass a self-hosted one,
-  because a public repo's pull requests run code from strangers. A repo
+  because a public repo's pull requests run code from strangers. The
+  private repos pass `${{ vars.PRIVATE_RUNNER || 'ubuntu-latest' }}`
+  (home-ops `docs/cicd.md` describes that runner). A repo
   records an exception in its
   own `.github/secret-scan-exceptions.toml`: nothing but `[[allowlists]]`
   tables, each with exactly `description` (the reason), `targetRules`,
@@ -73,7 +88,11 @@ This repo is PUBLIC — nothing sensitive, ever.
   stamps and failure issues stay with the caller. Callers pin it by
   commit SHA, so a change here reaches players only through a PR in the
   addon's repo. Renovate proposes bumps to the action pins and the
-  1Password CLI version inside it; none of them automerges. The caller:
+  1Password CLI version inside it; none of them automerges. A caller's
+  bump of its own pin does not open by itself either: each addon repo
+  holds it until it is ticked on that repo's Dependency Dashboard, and
+  that repo's `docs/CI-CD-WORKFLOW.md` describes the dry run that goes
+  with it. The caller:
   - uploads the zip as an artifact of the same run and passes the inputs
     documented in the file, with the signing key's `op://` reference as
     `signing-key-ref`: never write that reference in this public repo;
@@ -111,5 +130,5 @@ This repo is PUBLIC — nothing sensitive, ever.
 Code-describing docs (architecture, CI, troubleshooting) live in this
 repo. Work-describing docs — decisions, plans, handovers, reviews,
 prompts, anything cross-repo — live in the private
-`materia-ops/materia-vault` Obsidian vault; its root CLAUDE.md holds
+`materia-ops/materia-vault` Obsidian vault; its root `AGENTS.md` holds
 the note contract.

@@ -12,7 +12,7 @@ Thanks for taking the time. The short version:
   number of internal repositories also accept direct pushes;
   force-pushes and deletion are blocked there too.)
 - **PRs are squash-merged.** The merge button is squash-only (one
-  internal repository also keeps merge commits), and the PR title
+  internal repository uses merge commits instead), and the PR title
   becomes the squash commit on `main` — so the title itself must be a
   valid Conventional Commit; where a repository versions its releases
   from commit types, that title decides the version.
