@@ -54,8 +54,15 @@ installing anything, so a compromised mirror cannot hand a client a tampered
 build. You can check any release yourself:
 
 ```sh
-sha256sum -c SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
 openssl dgst -sha256 -verify release-key.pub -signature SHA256SUMS.sig SHA256SUMS
+```
+
+Materia Core releases use different file names:
+
+```sh
+sha256sum --ignore-missing -c SHA256SUMS.txt
+openssl dgst -sha256 -verify materia-release-key.pub -signature SHA256SUMS.txt.sig SHA256SUMS.txt
 ```
 
 Key fingerprints (SHA-256 of the committed PEM), so the key you fetch from a
