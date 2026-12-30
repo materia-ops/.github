@@ -69,9 +69,10 @@ jobs:
           echo "::warning title=Label Sync Watchdog::state=${state}, last success ${last}"
 
           # One open issue at a time; a human closes it once the sync is back.
+          # Only this job's own issue counts: anyone may open one in a public repo.
           title="Label Sync has stopped running"
           existing="$(gh issue list --repo "${REPORT_REPO}" --state open \
-            --search "in:title \"${title}\"" --json number,title \
+            --app github-actions --search "in:title \"${title}\"" --json number,title \
             -q "[.[] | select(.title == \"${title}\")][0].number // \"\"")"
           if [ -n "${existing}" ]; then
             echo "Alert already open: ${REPORT_REPO}#${existing}"
