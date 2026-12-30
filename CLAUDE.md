@@ -38,7 +38,8 @@ This repo is PUBLIC — nothing sensitive, ever.
   activity (commits count, workflow runs do not), so check the workflow
   is still enabled when this repo has been quiet.
 - `.github/workflows/label-sync-watchdog.yaml` — report-only check for
-  that lapse: reads the Label Sync's state and last successful run and
+  that lapse: reads the Label Sync's state and last successful nightly
+  run (a manual one does not count, since it may be a dry run) and
   opens one issue, in the repo that runs it, when the sync is disabled
   or stale. It is a reusable workflow with no schedule of its own — a
   schedule here would lapse with the one it watches — so it only
@@ -46,7 +47,8 @@ This repo is PUBLIC — nothing sensitive, ever.
   changes nothing; re-enabling the sync stays a manual step. A sync
   that fails for one repo still tries the others and then ends red; one
   that gets no repo list ends red at once. The watchdog reports either
-  once the last green run is older than the caller's `max_age_days`.
+  once the last green nightly run is older than the caller's
+  `max_age_days`.
   The run's error names the repos, and its log groups the output by
   repo.
 - `.github/workflows/secret-scan.yaml` — reusable, report-only secret
