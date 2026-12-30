@@ -80,13 +80,24 @@ jobs:
             exit 1
           fi
 
+          LABELS="$(yq -o=tsv '.[] | [.name, .color, (.description // "")]' labels.yaml)"
+
           # Non-archived repos in the org.
-          mapfile -t REPOS < <(gh api "orgs/${ORG}/repos" --paginate \
-            -q '.[] | select(.archived == false) | .name')
+          repo_list="$(gh api "orgs/${ORG}/repos" --paginate \
+            -q '.[] | select(.archived == false) | .name')"
+          if [ -z "${repo_list}" ]; then
+            echo "::error title=Label Sync::the org's repo list came back empty; no repo was touched"
+            exit 1
+          fi
+          mapfile -t REPOS <<< "${repo_list}"
           echo "Syncing ${#DESIRED[@]} labels to ${#REPOS[@]} repos (dry_run=${DRY_RUN})"
 
+          FAILED=()
           for repo in "${REPOS[@]}"; do
             echo "::group::${repo}"
+            # Bash ignores set -e inside a command that ||, && or if tests, so
+            # the subshell stands alone and its status is read after it.
+            set +e
             (
               set -e
               # Create or update every desired label.
@@ -98,9 +109,10 @@ jobs:
                   gh label create "${name}" --repo "${ORG}/${repo}" \
                     --color "${color}" --description "${desc}" --force
                 fi
-              done < <(yq -o=tsv '.[] | [.name, .color, (.description // "")]' labels.yaml)
+              done <<< "${LABELS}"
 
               # Prune anything not in the desired set.
+              present="$(gh label list --repo "${ORG}/${repo}" --limit 200 --json name -q '.[].name')"
               while IFS= read -r existing; do
                 [ -z "${existing}" ] && continue
                 keep=false
@@ -121,7 +133,15 @@ jobs:
                     gh label delete "${existing}" --repo "${ORG}/${repo}" --yes
                   fi
                 fi
-              done < <(gh label list --repo "${ORG}/${repo}" --limit 200 --json name -q '.[].name')
-            ) || echo "::warning title=Label Sync::${repo} failed (skipped)"
+              done <<< "${present}"
+            )
+            rc=$?
+            set -e
             echo "::endgroup::"
+            [ "${rc}" -eq 0 ] || FAILED+=("${repo}")
           done
+
+          if [ "${#FAILED[@]}" -gt 0 ]; then
+            echo "::error title=Label Sync::${#FAILED[@]} of ${#REPOS[@]} repos did not sync: ${FAILED[*]}"
+            exit 1
+          fi

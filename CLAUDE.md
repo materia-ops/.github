@@ -43,10 +43,12 @@ This repo is PUBLIC — nothing sensitive, ever.
   or stale. It is a reusable workflow with no schedule of its own — a
   schedule here would lapse with the one it watches — so it only
   guards the sync while an active repo calls it on a schedule. It
-  changes nothing; re-enabling the sync stays a manual step. Nor does
-  it catch a sync that ran and did nothing: a repo the sync could not
-  update, or an empty repo list, still ends in a green run. The run's
-  log states how many repos it found and groups its output by repo.
+  changes nothing; re-enabling the sync stays a manual step. A sync
+  that fails for one repo still tries the others and then ends red; one
+  that gets no repo list ends red at once. The watchdog reports either
+  once the last green run is older than the caller's `max_age_days`.
+  The run's error names the repos, and its log groups the output by
+  repo.
 - `.github/workflows/secret-scan.yaml` — reusable, report-only secret
   scan: gitleaks over the calling repo's tree and every commit
   reachable from the scanned ref (`main` or the PR; a pushed branch
