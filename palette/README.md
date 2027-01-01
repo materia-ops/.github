@@ -1,10 +1,14 @@
 # Palette
 
-The Materia colours, for dark and light. Every colour has a name and one job.
+The Materia colours, for dark and light, and the Materia fonts. Each one has a
+name and one job.
 
-- `palette.json`: the source. Each line has the name, its job (`use`) and its
+- `palette.json`: the colours. Each line has the name, its job (`use`) and its
   dark and light value.
-- `palette.css`: the same colours as CSS variables, `--materia-<name>`. Dark is
+- `fonts.json`: the fonts. Each line has the job, the npm package and the CSS
+  value with its fallbacks.
+- `palette.css`: the same as CSS variables, `--materia-<name>` and
+  `--materia-font-<name>`. Dark is
   the default, and `data-theme="light"` on the root element switches to light.
   `build.py` makes this file, so never edit it by hand.
 
@@ -31,6 +35,20 @@ is running.
 - **`brand` is only for the name beside the logo.**
 - Colours that players know from the game, such as class and item quality, are
   not part of this.
+
+## Fonts
+
+| Name | Font | Used for |
+|---|---|---|
+| `heading` | Plus Jakarta Sans | Headings, menus and app names |
+| `text` | Inter | Text, tables, numbers and buttons |
+| `code` | JetBrains Mono | Commands and code |
+
+- Each site installs the packages and serves the fonts itself, never from a font
+  service.
+- Turn ligatures off in commands and code (`font-variant-ligatures: none`).
+  Otherwise JetBrains Mono draws `!=` and `->` as one sign, which is not what
+  you type.
 
 ## Change a colour
 

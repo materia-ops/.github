@@ -1,7 +1,10 @@
-/* Made by build.py from palette.json. Change the colours there. */
+/* Made by build.py from palette.json and fonts.json. Change them there. */
 
 :root {
   color-scheme: dark;
+  --materia-font-heading: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --materia-font-text: 'Inter Variable', system-ui, sans-serif;
+  --materia-font-code: 'JetBrains Mono Variable', ui-monospace, monospace;
   --materia-bg-sunken: #0B1219;
   --materia-bg-page: #101820;
   --materia-bg-raised: #18232E;

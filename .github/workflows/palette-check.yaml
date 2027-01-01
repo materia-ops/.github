@@ -3,7 +3,7 @@
 name: Palette Check
 
 # Checks the contrast of the shared colours and that palette.css matches
-# palette.json (palette/build.py). Changes nothing.
+# palette.json and fonts.json (palette/build.py). Changes nothing.
 on:
   pull_request:
     paths:

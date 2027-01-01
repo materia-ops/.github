@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes palette.css from palette.json.
+"""Writes palette.css from palette.json and fonts.json.
 
 Usage: palette/build.py           check the colours, then write palette.css
        palette/build.py --check   check the colours and that palette.css is up
@@ -8,7 +8,7 @@ Usage: palette/build.py           check the colours, then write palette.css
 Ends with exit code 1 and a list of what is wrong when a colour is not written
 as #RRGGBB, when two colours that belong together have too little contrast
 (WCAG 2.2: 4.5 for text, 3 for icons, edges and charts), or, with --check, when
-palette.css does not match palette.json.
+palette.css does not match the two files it is made from.
 """
 import json
 import re
@@ -70,27 +70,29 @@ def problems(palette):
     return wrong
 
 
-def css(palette):
-    def block(selector, mode):
-        lines = [f"  --materia-{name}: {colour[mode]};" for name, colour in palette.items()]
+def css(palette, fonts):
+    def block(selector, mode, first=()):
+        lines = [*first, *(f"  --materia-{name}: {colour[mode]};" for name, colour in palette.items())]
         return "\n".join([f"{selector} {{", f"  color-scheme: {mode};", *lines, "}"])
 
-    note = "/* Made by build.py from palette.json. Change the colours there. */"
-    return "\n\n".join([note, block(":root", "dark"), block(':root[data-theme="light"]', "light")]) + "\n"
+    note = "/* Made by build.py from palette.json and fonts.json. Change them there. */"
+    families = [f"  --materia-font-{name}: {font['css']};" for name, font in fonts.items()]
+    return "\n\n".join([note, block(":root", "dark", families), block(':root[data-theme="light"]', "light")]) + "\n"
 
 
 def main():
     if sys.argv[1:] not in ([], ["--check"]):
         sys.exit(__doc__)
-    palette = json.loads((HERE / "palette.json").read_text(encoding="utf-8"))
-    wrong, target = problems(palette), HERE / "palette.css"
-    if not wrong and not sys.argv[1:]:
-        target.write_text(css(palette), encoding="utf-8", newline="\n")
-    elif not wrong and (not target.exists() or target.read_text(encoding="utf-8") != css(palette)):
-        wrong = ["palette.css does not match palette.json: run palette/build.py"]
+    palette, fonts = (json.loads((HERE / name).read_text(encoding="utf-8")) for name in ("palette.json", "fonts.json"))
+    wrong = problems(palette)
     if wrong:
         sys.exit("\n".join(wrong))
-    print(f"ok: {len(palette)} colours, {len(list(pairs()))} pairs, dark and light")
+    made, target = css(palette, fonts), HERE / "palette.css"
+    if not sys.argv[1:]:
+        target.write_text(made, encoding="utf-8", newline="\n")
+    elif not target.exists() or target.read_text(encoding="utf-8") != made:
+        sys.exit("palette.css does not match palette.json and fonts.json: run palette/build.py")
+    print(f"ok: {len(palette)} colours, {len(list(pairs()))} pairs, dark and light; {len(fonts)} fonts")
 
 
 if __name__ == "__main__":
