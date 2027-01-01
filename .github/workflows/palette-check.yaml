@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Palette Check
+
+# Checks the contrast of the shared colours and that palette.css matches
+# palette.json (palette/build.py). Changes nothing.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/palette-check.yaml
+      - palette/**
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Palette Check - Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the colours
+        run: python3 palette/build.py --check
