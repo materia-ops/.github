@@ -110,6 +110,13 @@ This repo is PUBLIC — nothing sensitive, ever.
   file and a bad tag must each fail. `addon-publish-test.yaml` runs it on
   every PR. A step that the test covers keeps its `id` and takes its
   values through `env`, never through an expression inside `run`.
+- `palette/` — the org's colours, dark and light, and its fonts:
+  `palette.json` and `fonts.json` are the source, `build.py` checks the
+  contrast of the colours and makes `palette.css` from both. Nothing reads
+  them by itself; each place copies the values in its own PR. Its
+  `README.md` has the rules for using them.
+- `.github/workflows/palette-check.yaml` — runs that check on a PR that
+  touches `palette/`.
 - `profile/README.md` — the public org profile page.
 - `README.md` — the repo's own landing blurb.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,

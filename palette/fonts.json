@@ -1,0 +1,5 @@
+{
+  "heading": { "use": "Headings, menus and app names", "name": "Plus Jakarta Sans", "package": "@fontsource-variable/plus-jakarta-sans", "css": "'Plus Jakarta Sans Variable', system-ui, sans-serif" },
+  "text": { "use": "Text, tables, numbers and buttons", "name": "Inter", "package": "@fontsource-variable/inter", "css": "'Inter Variable', system-ui, sans-serif" },
+  "code": { "use": "Commands and code", "name": "JetBrains Mono", "package": "@fontsource-variable/jetbrains-mono", "css": "'JetBrains Mono Variable', ui-monospace, monospace" }
+}
